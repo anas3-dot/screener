@@ -114,6 +114,9 @@ if len(dates) < 2:
 
 latest_date = dates[-1]
 latest = history[history["SNAPSHOT_DATE"].eq(latest_date)].copy()
+# The NSE bhavcopy may already contain PREV_CLOSE. Drop it before merging
+# yesterday's actual CLOSE, otherwise pandas creates PREV_CLOSE_x and _y.
+latest = latest.drop(columns=["PREV_CLOSE"], errors="ignore")
 prev = history[history["SNAPSHOT_DATE"].eq(dates[-2])][["SYMBOL", "CLOSE", "VOLUME"]].rename(
     columns={"CLOSE": "PREV_CLOSE", "VOLUME": "PREV_VOLUME"})
 data = latest.merge(prev, on="SYMBOL", how="left")
