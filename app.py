@@ -24,11 +24,22 @@ st.caption("NSE cash-market equities · Daily-data momentum and volume scanner")
 def load_bhavcopy(date_text: str):
     """Fetch one official NSE cash-market bhavcopy through nselib."""
     try:
-        df = capital_market.bhav_copy_with_delivery(trade_date=date_text)
+        # Prefer the current NSE CM-UDiFF bhavcopy; fall back to legacy delivery bhavcopy.
+        try:
+            df = capital_market.bhav_copy_equities(trade_date=date_text)
+        except Exception:
+            df = capital_market.bhav_copy_with_delivery(trade_date=date_text)
         if df is None or df.empty:
             return pd.DataFrame()
         df.columns = [str(c).strip().upper() for c in df.columns]
-        return df
+        aliases = {
+            "TCKRSYMB": "SYMBOL", "SCTYSRS": "SERIES",
+            "CLSPRIC": "CLOSE_PRICE", "OPNPRIC": "OPEN_PRICE",
+            "HGHPRIC": "HIGH_PRICE", "LWPRIC": "LOW_PRICE",
+            "TTLTRADGVOL": "TTL_TRD_QNTY", "PRVSCLSGPRIC": "PREV_CLOSE",
+            "TRDDT": "TRADE_DATE"
+        }
+        return df.rename(columns={k: v for k, v in aliases.items() if k in df.columns})
     except Exception:
         return pd.DataFrame()
 
